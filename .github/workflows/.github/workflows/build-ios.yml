@@ -1,0 +1,22 @@
+name: Build iOS
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: if [ -f mini-fps-swift.zip ]; then unzip -oq mini-fps-swift.zip -x '.github/*'; fi
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: |
+          xcodebuild -project MiniFPS.xcodeproj -target MiniFPS -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir Payload
+          cp -R build/Release-iphoneos/MiniFPS.app Payload/
+          zip -qr MiniFPS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiniFPS-unsigned-ipa
+          path: MiniFPS-unsigned.ipa
