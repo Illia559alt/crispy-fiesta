@@ -9,10 +9,17 @@ jobs:
         run: if [ -f mini-fps-swift.zip ]; then unzip -oq mini-fps-swift.zip -x '.github/*'; fi
       - run: brew install xcodegen
       - run: xcodegen generate
-      - run: |
+      - name: Build app
+        run: |
+          set -o pipefail
           xcodebuild -project MiniFPS.xcodeproj -target MiniFPS -configuration Release \
-            -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
-      - run: |
+            -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log || {
+            echo "===== ПОМИЛКИ ====="
+            grep "error:" build.log | sort -u
+            exit 1
+          }
+      - name: Package IPA
+        run: |
           mkdir Payload
           cp -R build/Release-iphoneos/MiniFPS.app Payload/
           zip -qr MiniFPS-unsigned.ipa Payload
